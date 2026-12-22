@@ -1,0 +1,325 @@
+{
+  "header": {
+    "format": "STAN-5",
+    "version": "1.0",
+    "status": "READY",
+    "sequence": 29965248,
+    "time_scale": "UTC",
+    "cutoff_utc": "2026-12-22T04:48:00.000Z",
+    "generated_utc": "2026-12-22T04:48:12.587Z",
+    "valid_until_utc": "2026-12-22T04:50:00.000Z",
+    "update_interval_s": 60,
+    "window_s": 7200,
+    "window_start_utc": "2026-12-22T02:48:00.000Z",
+    "satellite_count": 25
+  },
+  "station": {
+    "id": "STAN01",
+    "receiver": "USRP",
+    "channel": 0,
+    "clock": "GPSDO",
+    "ref_locked": true,
+    "center_frequency_hz": 1626270833,
+    "sample_rate_hz": 500000,
+    "datum": "WGS84",
+    "latitude_deg": 36.37220261,
+    "longitude_deg": 127.35806908,
+    "ellipsoid_height_m": 98.256,
+    "ecef_m": [
+      -3119950.4222792936,
+      4086921.0252615525,
+      3761583.677956685
+    ]
+  },
+  "orbit": {
+    "source": "CelesTrak SupGP Iridium-E",
+    "source_url": "https://celestrak.org/NORAD/elements/supplemental/sup-gp.php?SOURCE=Iridium-E&FORMAT=TLE",
+    "propagator": "SGP4",
+    "frame": "ECEF",
+    "earth_rotation": "GMST, UTC as UT1, no polar motion",
+    "sha256": "9d51854d4fd092f6fe8f8e9f6cb060b0c9dbf8e4302042bb797d0a8363e4e9bd",
+    "sequence": 36,
+    "received_utc": "2026-12-22T03:12:08.685Z",
+    "satellite_count": 80
+  },
+  "model": {
+    "name": "phase_ac_h1",
+    "observation": "TL FOA",
+    "phase_s": -0.0009069399796379839,
+    "phase_std_s": 0.021614904182760505,
+    "fields": [
+      "phase_s",
+      "A_sin_m",
+      "A_cos_m",
+      "C_sin_m",
+      "C_cos_m"
+    ],
+    "units": [
+      "s",
+      "m",
+      "m",
+      "m",
+      "m"
+    ],
+    "unsupported_satellite": "common_phase_only"
+  },
+  "quality": {
+    "foa_count": 13746,
+    "last_observation_utc": "2026-12-22T04:47:57.426Z",
+    "fit_runtime_s": 0.954,
+    "ncc_min": 0.9,
+    "phase_rms_max_rad": 0.4
+  },
+  "satellites": [
+    {
+      "norad_id": 42803,
+      "tle_epoch": "26356.07675428",
+      "A_sin_m": 411.12055151297864,
+      "A_cos_m": -72.31470323210215,
+      "C_sin_m": 168.13412534430086,
+      "C_cos_m": 141.29121635347542,
+      "foa_count": 284,
+      "last_observation_utc": "2026-12-22T03:17:16.749Z"
+    },
+    {
+      "norad_id": 42804,
+      "tle_epoch": "26355.97607928",
+      "A_sin_m": 95.75346523151184,
+      "A_cos_m": 350.912251647404,
+      "C_sin_m": 157.5211746391716,
+      "C_cos_m": 146.93573749364776,
+      "foa_count": 1092,
+      "last_observation_utc": "2026-12-22T04:18:01.749Z"
+    },
+    {
+      "norad_id": 42805,
+      "tle_epoch": "26356.07096619",
+      "A_sin_m": 383.75324477222784,
+      "A_cos_m": -7.855704580489668,
+      "C_sin_m": 145.6825185220377,
+      "C_cos_m": 120.27562959236748,
+      "foa_count": 370,
+      "last_observation_utc": "2026-12-22T03:08:23.229Z"
+    },
+    {
+      "norad_id": 42807,
+      "tle_epoch": "26356.00789747",
+      "A_sin_m": 303.9912949997948,
+      "A_cos_m": 372.9126438228739,
+      "C_sin_m": -85.90617851203521,
+      "C_cos_m": -232.57076580918297,
+      "foa_count": 647,
+      "last_observation_utc": "2026-12-22T03:22:51.099Z"
+    },
+    {
+      "norad_id": 42808,
+      "tle_epoch": "26356.02699340",
+      "A_sin_m": 119.70604782302965,
+      "A_cos_m": 325.15407483066457,
+      "C_sin_m": -272.68036416049785,
+      "C_cos_m": -364.3733844615751,
+      "foa_count": 1048,
+      "last_observation_utc": "2026-12-22T03:50:33.579Z"
+    },
+    {
+      "norad_id": 42809,
+      "tle_epoch": "26356.05242127",
+      "A_sin_m": 83.27853463324321,
+      "A_cos_m": 233.1029371321755,
+      "C_sin_m": 61.55961885345882,
+      "C_cos_m": 35.984403402168965,
+      "foa_count": 1026,
+      "last_observation_utc": "2026-12-22T04:27:23.349Z"
+    },
+    {
+      "norad_id": 42811,
+      "tle_epoch": "26356.04285685",
+      "A_sin_m": 216.30428967318852,
+      "A_cos_m": 85.31061008961946,
+      "C_sin_m": 48.82473448822625,
+      "C_cos_m": 168.02898492094138,
+      "foa_count": 89,
+      "last_observation_utc": "2026-12-22T04:11:42.581Z"
+    },
+    {
+      "norad_id": 42812,
+      "tle_epoch": "26356.00153056",
+      "A_sin_m": 230.30288410641083,
+      "A_cos_m": 396.1099189159225,
+      "C_sin_m": -332.5548917787577,
+      "C_cos_m": 85.83502354329319,
+      "foa_count": 769,
+      "last_observation_utc": "2026-12-22T04:47:57.426Z"
+    },
+    {
+      "norad_id": 42956,
+      "tle_epoch": "26356.06831248",
+      "A_sin_m": 384.322950234001,
+      "A_cos_m": 212.5468464076614,
+      "C_sin_m": -149.8935731435159,
+      "C_cos_m": -100.57867717206061,
+      "foa_count": 225,
+      "last_observation_utc": "2026-12-22T04:47:54.908Z"
+    },
+    {
+      "norad_id": 42957,
+      "tle_epoch": "26356.04339536",
+      "A_sin_m": 81.60487670685002,
+      "A_cos_m": -77.56157378412759,
+      "C_sin_m": 98.30774560522319,
+      "C_cos_m": 108.02310771940753,
+      "foa_count": 23,
+      "last_observation_utc": "2026-12-22T04:01:27.161Z"
+    },
+    {
+      "norad_id": 42958,
+      "tle_epoch": "26356.06194733",
+      "A_sin_m": 719.0461743709394,
+      "A_cos_m": -151.1413035775802,
+      "C_sin_m": -292.8704877720736,
+      "C_cos_m": -323.10017487397846,
+      "foa_count": 220,
+      "last_observation_utc": "2026-12-22T04:41:20.171Z"
+    },
+    {
+      "norad_id": 42960,
+      "tle_epoch": "26356.05605660",
+      "A_sin_m": 364.21403421650217,
+      "A_cos_m": 17.217474006065185,
+      "C_sin_m": -61.82722744918708,
+      "C_cos_m": 13.503922436082814,
+      "foa_count": 142,
+      "last_observation_utc": "2026-12-22T04:21:55.391Z"
+    },
+    {
+      "norad_id": 42961,
+      "tle_epoch": "26356.06161492",
+      "A_sin_m": 437.6892869936951,
+      "A_cos_m": 38.92386858636575,
+      "C_sin_m": -134.97792787707462,
+      "C_cos_m": -82.27996134698964,
+      "foa_count": 153,
+      "last_observation_utc": "2026-12-22T04:31:08.350Z"
+    },
+    {
+      "norad_id": 43070,
+      "tle_epoch": "26356.05965683",
+      "A_sin_m": 126.8543951729937,
+      "A_cos_m": 171.9343478583774,
+      "C_sin_m": -5.039909660438233,
+      "C_cos_m": -66.3804337315137,
+      "foa_count": 106,
+      "last_observation_utc": "2026-12-22T02:50:40.779Z"
+    },
+    {
+      "norad_id": 43071,
+      "tle_epoch": "26356.08302755",
+      "A_sin_m": 321.54992088108037,
+      "A_cos_m": -15.421118247277096,
+      "C_sin_m": 111.96199601492384,
+      "C_cos_m": 41.356070716101485,
+      "foa_count": 195,
+      "last_observation_utc": "2026-12-22T03:26:07.569Z"
+    },
+    {
+      "norad_id": 43073,
+      "tle_epoch": "26356.02230542",
+      "A_sin_m": 227.47700813540482,
+      "A_cos_m": 78.68301145521009,
+      "C_sin_m": 65.67506807123827,
+      "C_cos_m": -28.153288395642665,
+      "foa_count": 147,
+      "last_observation_utc": "2026-12-22T03:35:03.250Z"
+    },
+    {
+      "norad_id": 43074,
+      "tle_epoch": "26355.92203170",
+      "A_sin_m": 370.53086835596343,
+      "A_cos_m": 97.31471719398608,
+      "C_sin_m": 136.76339956695094,
+      "C_cos_m": 101.33639566327479,
+      "foa_count": 503,
+      "last_observation_utc": "2026-12-22T03:00:23.980Z"
+    },
+    {
+      "norad_id": 43075,
+      "tle_epoch": "26356.03295684",
+      "A_sin_m": 5.501572018711792,
+      "A_cos_m": -13.669537788709047,
+      "C_sin_m": -12.467621069843748,
+      "C_cos_m": -11.597911269626552,
+      "foa_count": 30,
+      "last_observation_utc": "2026-12-22T03:51:56.830Z"
+    },
+    {
+      "norad_id": 43079,
+      "tle_epoch": "26355.89063412",
+      "A_sin_m": 176.1555244614589,
+      "A_cos_m": 144.41224735694513,
+      "C_sin_m": 33.36733737155203,
+      "C_cos_m": -82.66466045094741,
+      "foa_count": 101,
+      "last_observation_utc": "2026-12-22T03:43:44.350Z"
+    },
+    {
+      "norad_id": 43922,
+      "tle_epoch": "26356.03810925",
+      "A_sin_m": 22.94499534518025,
+      "A_cos_m": 268.40726146499424,
+      "C_sin_m": 397.44963266844377,
+      "C_cos_m": 521.2653651976874,
+      "foa_count": 1396,
+      "last_observation_utc": "2026-12-22T04:08:56.079Z"
+    },
+    {
+      "norad_id": 43924,
+      "tle_epoch": "26356.03335000",
+      "A_sin_m": 109.2634477344603,
+      "A_cos_m": 343.76965385136947,
+      "C_sin_m": -642.9591283161288,
+      "C_cos_m": -958.9256101906146,
+      "foa_count": 1323,
+      "last_observation_utc": "2026-12-22T03:59:40.778Z"
+    },
+    {
+      "norad_id": 43925,
+      "tle_epoch": "26356.02062788",
+      "A_sin_m": 152.43411334751312,
+      "A_cos_m": 369.0066549086797,
+      "C_sin_m": -155.61930244365018,
+      "C_cos_m": -255.25730772319534,
+      "foa_count": 904,
+      "last_observation_utc": "2026-12-22T03:41:55.179Z"
+    },
+    {
+      "norad_id": 43927,
+      "tle_epoch": "26356.01426309",
+      "A_sin_m": 238.89666400997845,
+      "A_cos_m": 386.12939717627484,
+      "C_sin_m": -45.95463413177079,
+      "C_cos_m": -283.5267496603419,
+      "foa_count": 769,
+      "last_observation_utc": "2026-12-22T03:32:12.699Z"
+    },
+    {
+      "norad_id": 43929,
+      "tle_epoch": "26356.06831340",
+      "A_sin_m": 86.93035323775412,
+      "A_cos_m": 295.8154805901814,
+      "C_sin_m": -213.34334802154194,
+      "C_cos_m": 103.82739380731392,
+      "foa_count": 1113,
+      "last_observation_utc": "2026-12-22T04:46:06.010Z"
+    },
+    {
+      "norad_id": 43931,
+      "tle_epoch": "26355.98881920",
+      "A_sin_m": 144.16110857883726,
+      "A_cos_m": 377.74837235285815,
+      "C_sin_m": -311.8066827493432,
+      "C_cos_m": 230.11564219225818,
+      "foa_count": 1071,
+      "last_observation_utc": "2026-12-22T04:36:18.489Z"
+    }
+  ]
+}
