@@ -1,97 +1,156 @@
-"""Read the public STAN-5 feed. Python 3.10+, no dependencies."""
+"""STAN public receiver, Python 3.10+. Each UTC minute has an immutable file pair."""
 import argparse
 import hashlib
 import json
 import math
+import os
+import re
+import sys
 import time
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-URL = "https://raw.githubusercontent.com/Jsoo526/stan-corrections/data/latest.json"
-FIELDS = ("phase_s", "A_sin_m", "A_cos_m", "C_sin_m", "C_cos_m")
+BASE = "https://raw.githubusercontent.com/Jsoo526/stan-corrections/data/"
+HEADER = 67  # b"# " + SHA-256 hex + LF
+MAX_AGE = 120
 
-def epoch(value):
-    if not value.endswith("Z"):
-        raise ValueError("UTC timestamp required")
-    return datetime.fromisoformat(value[:-1]+"+00:00").timestamp()
+def minute_path(slot):
+    return datetime.fromtimestamp(slot, timezone.utc).strftime("utc/%Y%m%d/%H/%M")
+
+def epoch(p):
+    return datetime.strptime(p["utc"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp()
 
 def require(ok, reason):
     if not ok:
         raise ValueError(reason)
 
-def finite(x):
-    return type(x) in (float,int) and math.isfinite(x)
+def bounded(x, limit):
+    return type(x) in (int,float) and math.isfinite(x) and abs(x) <= limit
 
-def validate(packet, now=None, tle=None):
-    """Reject incompatible, stale or malformed packets. TLE is a local file path."""
-    now = time.time() if now is None else now
-    h, m, s = packet["header"], packet["model"], packet["station"]
-    rows, orbit = packet["satellites"], packet["orbit"]
-    require((h["format"],h["version"],h["status"],h["time_scale"]) ==
-            ("STAN-5","1.0","READY","UTC"), "unknown format or status")
-    cutoff, issued, end = (epoch(h[k]) for k in ("cutoff_utc","generated_utc","valid_until_utc"))
-    require(h["update_interval_s"]==60 and h["window_s"]==7200 and h["sequence"]*60==cutoff
-            and epoch(h["window_start_utc"])==cutoff-7200, "invalid time window")
-    require(cutoff<=issued<cutoff+60 and issued<=now<end==cutoff+120, "expired or future packet")
-    require(s["ref_locked"] is True and s["id"]=="STAN01" and s["datum"]=="WGS84"
-            and len(s["ecef_m"])==3 and all(map(finite,s["ecef_m"])), "invalid reference station")
-    require(tuple(m["fields"])==FIELDS and m["units"]==["s","m","m","m","m"] and
-            m["name"]=="phase_ac_h1" and m["observation"]=="TL FOA" and finite(m["phase_s"])
-            and abs(m["phase_s"])<=.5 and finite(m["phase_std_s"]) and m["phase_std_s"]>=0,
-            "invalid correction model")
-    require(orbit["frame"]=="ECEF" and orbit["propagator"]=="SGP4"
-            and 0 < cutoff-epoch(orbit["received_utc"]) <= 86400
-            and len(orbit["sha256"])==64 and len(bytes.fromhex(orbit["sha256"]))==32, "invalid orbit")
-    if tle is not None:
-        require(hashlib.sha256(Path(tle).read_bytes()).hexdigest()==orbit["sha256"], "SupGP mismatch")
-    require(0<cutoff-epoch(packet["quality"]["last_observation_utc"])<=60, "old input")
-    require(0<len(rows)==h["satellite_count"]==len({r["norad_id"] for r in rows}), "invalid satellite set")
-    for r in rows:
-        require(type(r["norad_id"]) is int and r["norad_id"]>0 and r["foa_count"]>=5
-                and cutoff-7200<=epoch(r["last_observation_utc"])<cutoff
-                and all(finite(r[k]) and abs(r[k])<=5000 for k in FIELDS[1:]), "invalid satellite row")
-    return packet
+def validate(p, slot, now):
+    require(isinstance(p,dict) and set(p)=={"utc","phase_s","sat"}, "invalid format")
+    issued = epoch(p)
+    require(slot <= issued < slot+60 and 0 <= now-issued < MAX_AGE, "old or future correction")
+    require(bounded(p["phase_s"],.5) and isinstance(p["sat"],dict) and p["sat"], "invalid phase/sat")
+    for norad,coefs in p["sat"].items():
+        require(re.fullmatch(r"[1-9][0-9]{0,8}",norad) and isinstance(coefs,list) and
+                len(coefs)==4 and all(bounded(v,5000) for v in coefs), "invalid correction row")
+    return p
 
-def fetch(tle=None):
-    req = urllib.request.Request(f"{URL}?t={time.time_ns()}",headers={"Cache-Control":"no-cache"})
-    with urllib.request.urlopen(req,timeout=10) as response:
-        payload = json.loads(response.read(1_000_000))
-    return validate(payload,tle=tle)
+def version(head):
+    require(re.fullmatch(rb"# [0-9a-f]{64}\n",head), "invalid TLE header")
+    return head[2:66].decode("ascii")
 
-def station_model(packet, tle, measurement_utc, received_utc):
-    """Convert to station_fit.apply_packet input. Both timestamps are Unix seconds."""
-    validate(packet,now=measurement_utc,tle=tle)
-    require(epoch(packet["header"]["generated_utc"])<=received_utc<=measurement_utc,
-            "packet was not available for this observation")
-    desc = [{"kind":"phase","satellite_id":-1}]
-    coefficients = [packet["model"]["phase_s"]]
-    for row in packet["satellites"]:
-        for key in FIELDS[1:]:
-            desc.append({"kind":key[:-2],"satellite_id":row["norad_id"]})
-            coefficients.append(row[key])
-    # phase_ac_h1 has no time-polynomial terms. Use cutoff-relative feature times.
-    return dict(status="READY",cutoff_s=0.,geometry_coefficients=coefficients,
-                geometry_descriptors=desc,trained_satellites=[r["norad_id"] for r in packet["satellites"]])
+def read(path, part=None):
+    headers = {"Accept-Encoding":"identity"}
+    if part is not None:
+        headers["Range"] = "bytes="+part
+    try:
+        with urllib.request.urlopen(urllib.request.Request(BASE+path,headers=headers),timeout=8) as r:
+            data = r.read(1_000_001)
+            require(len(data)<=1_000_000, "response too large")
+            if part and r.status==206:
+                start=part.split("-")[0]
+                require(r.headers.get("Content-Range","").startswith("bytes "+start+"-"),"wrong range")
+            return data
+    except urllib.error.HTTPError as exc:
+        if exc.code==404:
+            raise FileNotFoundError(path) from None
+        raise
+
+def replace_file(path, raw):
+    path.parent.mkdir(parents=True,exist_ok=True)
+    temp=path.with_suffix(f".{os.getpid()}.tmp")
+    temp.write_bytes(raw)
+    os.replace(temp,path)
+
+def load_tle(path, cache, get=read):
+    # Servers without byte range support may return the entire file with HTTP 200.
+    prefix = get(path,"0-66")
+    digest = version(prefix[:HEADER])
+    target = Path(cache)/(digest+".tle")
+    if target.is_file() and hashlib.sha256(target.read_bytes()).hexdigest()==digest:
+        return target
+    if len(prefix)>HEADER:
+        raw = prefix[HEADER:]
+    else:
+        raw = get(path,"67-")
+        if raw.startswith(b"# "):
+            require(version(raw[:HEADER])==digest, "TLE changed during download")
+            raw=raw[HEADER:]
+    require(raw and hashlib.sha256(raw).hexdigest()==digest, "TLE hash mismatch")
+    replace_file(target,raw)
+    return target
+
+class Receiver:
+    def __init__(self, folder="stan_cache", *, corrections_only=False, get=read, clock=time.time):
+        self.folder = Path(folder)
+        self.state = self.folder/("corrections.json" if corrections_only else "current.json")
+        self.get, self.clock, self.only = get,clock,corrections_only
+        self.previous = -1
+        if self.state.is_file():
+            try:
+                local=json.loads(self.state.read_bytes())
+                last=epoch(local["correction"])
+                validate(local["correction"],int(last)//60*60,self.clock())
+                if not self.only:
+                    name=local["tle"]
+                    require(re.fullmatch(r"[0-9a-f]{64}\.tle",name),"invalid cache")
+                    require(hashlib.sha256((self.folder/name).read_bytes()).hexdigest()==name[:-4],"corrupt TLE")
+                self.previous=last
+            except (OSError, ValueError, KeyError, TypeError):
+                pass
+
+    def poll(self):
+        """Return (correction, matching TLE path) for a new packet, or None on no change."""
+        now=self.clock()
+        slot=int(now)//60*60
+        # Leave a short publication margin before requesting a new immutable URL.
+        if now-slot<15:
+            slot-=60
+        for current in (slot,slot-60):
+            if self.previous>=current:
+                return None
+            name=minute_path(current)
+            try:
+                raw=self.get(name+".json")
+            except FileNotFoundError:
+                continue
+            p=validate(json.loads(raw),current,self.clock())
+            if epoch(p)<=self.previous:
+                return None
+            # Only after a new correction has arrived, check the two-line elements.
+            tle=None if self.only else load_tle(name+".tle",self.folder,self.get)
+            validate(p,current,self.clock())
+            state={"correction":p,"tle":tle.name if tle else None}
+            replace_file(self.state,json.dumps(state,separators=(",",":")).encode())
+            self.previous=epoch(p)
+            return p,tle
+        return None
 
 if __name__=="__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--tle",type=Path,help="verify a local SupGP TLE file before returning the packet")
-    parser.add_argument("--watch",action="store_true",help="poll every 60 s, skip duplicate sequences")
-    opts = parser.parse_args()
-    previous = -1
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--watch",action="store_true")
+    parser.add_argument("--corrections-only",action="store_true")
+    parser.add_argument("--folder",default="stan_cache")
+    args=parser.parse_args()
+    receiver=Receiver(args.folder,corrections_only=args.corrections_only)
     while True:
         try:
-            data = fetch(opts.tle)
-            seq = data["header"]["sequence"]
-            if seq>previous:
-                print(json.dumps(data,allow_nan=False),flush=True)
-                previous = seq
-        except (ValueError,KeyError,TypeError,OSError) as exc:
-            if not opts.watch:
-                raise SystemExit(f"STAN unavailable: {exc}")
-            import sys
-            print(datetime.now(timezone.utc),exc,file=sys.stderr,flush=True)
-        if not opts.watch:
+            result=receiver.poll()
+            if result:
+                print(json.dumps(result[0],separators=(",",":")),flush=True)
+        except (OSError,ValueError,KeyError,TypeError) as exc:
+            print(exc,file=sys.stderr,flush=True)
+            if not args.watch:
+                sys.exit(1)
+        if not args.watch:
             break
-        time.sleep(60)
+        now=time.time()
+        # Poll at :20. A missed publication gets one later attempt at :45.
+        delay=(20-now%60)%60
+        if receiver.previous < int(now)//60*60 and 20<=now%60<45:
+            delay=45-now%60
+        time.sleep(max(.2,delay))
