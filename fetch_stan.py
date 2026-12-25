@@ -1,4 +1,4 @@
-"""STAN public receiver, Python 3.10+. Each UTC minute has an immutable file pair."""
+"""STAN public receiver, Python 3.10+. Use UTC half-minute pairs with a legacy minute mode."""
 import argparse
 import hashlib
 import json
@@ -18,6 +18,9 @@ MAX_AGE = 120
 
 def minute_path(slot):
     return datetime.fromtimestamp(slot, timezone.utc).strftime("utc/%Y%m%d/%H/%M")
+
+def slot_path(slot):
+    return minute_path(slot) + ("-30" if slot % 60 == 30 else "")
 
 def epoch(p):
     return datetime.strptime(p["utc"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp()
@@ -85,7 +88,9 @@ def load_tle(path, cache, get=read):
     return target
 
 class Receiver:
-    def __init__(self, folder="stan_cache", *, corrections_only=False, get=read, clock=time.time):
+    def __init__(self, folder="stan_cache", *, corrections_only=False, get=read, clock=time.time, interval=30):
+        require(interval in (30,60), "interval must be 30 or 60")
+        self.interval = interval
         self.folder = Path(folder)
         self.state = self.folder/("corrections.json" if corrections_only else "current.json")
         self.get, self.clock, self.only = get,clock,corrections_only
@@ -106,14 +111,14 @@ class Receiver:
     def poll(self):
         """Return (correction, matching TLE path) for a new packet, or None on no change."""
         now=self.clock()
-        slot=int(now)//60*60
+        slot=int(now)//self.interval*self.interval
         # Leave a short publication margin before requesting a new immutable URL.
         if now-slot<15:
-            slot-=60
-        for current in (slot,slot-60):
+            slot-=self.interval
+        for current in range(slot,slot-91,-self.interval):
             if self.previous>=current:
                 return None
-            name=minute_path(current)
+            name=slot_path(current)
             try:
                 raw=self.get(name+".json")
             except FileNotFoundError:
@@ -135,8 +140,9 @@ if __name__=="__main__":
     parser.add_argument("--watch",action="store_true")
     parser.add_argument("--corrections-only",action="store_true")
     parser.add_argument("--folder",default="stan_cache")
+    parser.add_argument("--interval",type=int,choices=(30,60),default=30)
     args=parser.parse_args()
-    receiver=Receiver(args.folder,corrections_only=args.corrections_only)
+    receiver=Receiver(args.folder,corrections_only=args.corrections_only,interval=args.interval)
     while True:
         try:
             result=receiver.poll()
@@ -149,8 +155,8 @@ if __name__=="__main__":
         if not args.watch:
             break
         now=time.time()
-        # Poll at :20. A missed publication gets one later attempt at :45.
-        delay=(20-now%60)%60
-        if receiver.previous < int(now)//60*60 and 20<=now%60<45:
+        # Check each UTC slot after the publication margin.
+        delay=(20-now%args.interval)%args.interval
+        if args.interval==60 and receiver.previous < int(now)//60*60 and 20<=now%60<45:
             delay=45-now%60
         time.sleep(max(.2,delay))

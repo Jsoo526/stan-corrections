@@ -6,10 +6,10 @@ const enc = new TextEncoder(), dec = new TextDecoder();
 const digest = async bytes => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),b=>b.toString(16).padStart(2,"0")).join("");
 const pathAt = slot => {
   const d = new Date(slot).toISOString();
-  return "utc/"+d.slice(0,10).replaceAll("-","")+"/"+d.slice(11,13)+"/"+d.slice(14,16);
+  return "utc/"+d.slice(0,10).replaceAll("-","")+"/"+d.slice(11,13)+"/"+d.slice(14,16)+(d.slice(17,19)==="30"?"-30":"");
 };
 const validAge = utc => Date.now() >= utc && Date.now()-utc < 120000;
-const interval = 60000;
+const interval = 30000;
 let latest = -1, pending, timer, lastError="", current, saved, groups=[], rawTle, rawJson;
 function note(msg) {
   $("note").hidden=!msg;
@@ -145,7 +145,7 @@ async function updateTle(path){
 function schedule(again){
   clearTimeout(timer);
   const pos=Date.now()%interval;
-  const delay=again&&pos<45000?45000-pos:pos<20000?20000-pos:80000-pos;
+  const delay=pos<20000?20000-pos:interval+20000-pos;
   timer=setTimeout(check,Math.max(delay,1000));
 }
 async function check(){
@@ -157,7 +157,7 @@ async function check(){
     const now=Date.now();
     const minute=now-now%interval;
     const slot=now-minute<15000?minute-interval:minute;
-    for(const t of [slot,slot-interval]){
+    for(const t of [slot,slot-interval,slot-2*interval,slot-3*interval]){
       if(latest>=t) break;
       const name=pathAt(t);
       const file=await get(name+".json");
