@@ -1,16 +1,15 @@
-# STAN NAV · ONL2 v1
+# STAN NAV · ONL2 active satellites
 
-[Latest orbit set](https://raw.githubusercontent.com/Jsoo526/stan-corrections/nav-live/onl2/latest.json) · Experimental Iridium navigation data for 80 satellites, Earth-fixed position and velocity in SI units.
+[Current generation](https://raw.githubusercontent.com/Jsoo526/stan-corrections/nav-live/onl2/latest.json) · Earth-fixed numerical orbit pages in SI units for Iridium satellites observed at the station.
 
-The live feed on this branch uses orbit pages only. The old `utc/` and `orbit/` trees are historical archives. No receiver-side TLE, clock, frequency or measurement correction download is needed.
+## Receiver contract
 
-## Receiver
+- Start at `onl2/latest.json` under `https://raw.githubusercontent.com/Jsoo526/stan-corrections/nav-live/`. The index is version 2. Read `count` and `manifest_path` from that index. Paths are relative to the branch root.
+- Verify the exact manifest bytes against `manifest_sha256`. Check `source_sha256`, `t0`, `hard_end`, `count` and the sorted NORAD list `ids`. Page filenames are relative to the manifest directory, `onl2/active/<source_sha256>/`.
+- The binary magic is still `ONL2`. Decode the little-endian header `<4sqq32sIHHHBB`. Field 7 (zero-based, uint16 at byte offset 60) is the satellite count. Accept 1–80 rows. Check the packet length and CRC-32, manifest SHA-256 for each page, and the exact ID list. Fit orders, units, time scale, row encoding and orbit evaluation are unchanged. Fixed 80-row decoders require an update.
+- At the one-time transition discard cached fixed-count pages and their decoding ledger. Key the new cache by index version, source and manifest hash. Never mix two profiles. Do not reset the source age on migration.
+- All times use UTC Unix seconds except `available_ns`. Select the latest received valid page. Start with `floor((now - t0) / 3600)` in the zero-based manifest list. Prefetch the next page. Starts are inclusive, ends exclusive. Recheck the index at ten-minute UTC boundaries and retry on a miss. Never extrapolate beyond `hard_end`.
+- A fresh source yields 12 pages in one commit. Pages advance hourly with up to 122 minutes of coverage. All expire within 12 hours of the first ten-minute boundary strictly after source availability. Earlier fixed-count paths are historical only.
 
-Use raw HTTPS under `https://raw.githubusercontent.com/Jsoo526/stan-corrections/nav-live/onl2/`. All times are UTC Unix seconds except `available_ns` (nanoseconds).
+The station retains signals confirmed by local observations. A missing satellite is not a global service status determination. Quality metrics are conservative checks from the full station grid before unchanged rows are selected. They do not establish absolute orbit or positioning accuracy.
 
-1. Fetch `latest.json` on startup and recheck at ten-minute UTC boundaries with cache revalidation. Retry on a miss or when the previous generation is aging. Only advance to a newer validated generation.
-2. For the advertised `source_sha256`, fetch `<source_sha256>/manifest.json`, compare SHA-256 with `manifest_sha256` and check the generation times and identity.
-3. Start with the current page, then prefetch the next. Offset is `3600 * floor((now - t0) / 3600)` and the path is `<source_sha256>/<offset padded to five digits>.onl2`. Check size, SHA-256, CRC, source, time, satellite list and profile. Keep validated pages in cache.
-4. Use the latest received valid page. Intervals include the start and exclude the end. The step is one hour from `t0`, the maximum span is 122 minutes and every page expires by `hard_end = t0 + 43200`. Never extrapolate, renew an old source or mix generations. A receiver can keep using a previous valid page while retrying a failed download.
-
-Each new saved SupGP source produces one atomic publication of 12 immutable pages. The source origin is the first ten-minute UTC boundary strictly after availability. It is distinct from the Git commit time. Hourly transitions do not require new commits. The manifest reports encoding checks against the station grid and does not certify absolute orbit or positioning accuracy.
